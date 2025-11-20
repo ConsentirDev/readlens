@@ -1,0 +1,27 @@
+<svg width="128" height="128" xmlns="http://www.w3.org/2000/svg">
+  <!-- ReadLens Icon - Book with lens/magnifying glass -->
+  <defs>
+    <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#4F46E5;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#7C3AED;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+
+  <!-- Book pages -->
+  <rect x="24" y="32" width="56" height="64" rx="4" fill="url(#grad1)"/>
+  <rect x="28" y="36" width="48" height="56" rx="2" fill="white" opacity="0.9"/>
+
+  <!-- Text lines on book -->
+  <line x1="34" y1="44" x2="70" y2="44" stroke="#4F46E5" stroke-width="2" opacity="0.6"/>
+  <line x1="34" y1="52" x2="70" y2="52" stroke="#4F46E5" stroke-width="2" opacity="0.6"/>
+  <line x1="34" y1="60" x2="66" y2="60" stroke="#4F46E5" stroke-width="2" opacity="0.6"/>
+  <line x1="34" y1="68" x2="70" y2="68" stroke="#4F46E5" stroke-width="2" opacity="0.6"/>
+  <line x1="34" y1="76" x2="62" y2="76" stroke="#4F46E5" stroke-width="2" opacity="0.6"/>
+
+  <!-- Magnifying glass lens -->
+  <circle cx="84" cy="76" r="24" fill="none" stroke="#7C3AED" stroke-width="4"/>
+  <circle cx="84" cy="76" r="20" fill="white" opacity="0.3"/>
+
+  <!-- Magnifying glass handle -->
+  <line x1="100" y1="92" x2="112" y2="104" stroke="#7C3AED" stroke-width="4" stroke-linecap="round"/>
+</svg>

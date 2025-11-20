@@ -30,6 +30,8 @@
         "content/cache-manager.js",
         "content/task-scheduler.js",
         "content/lazy-loader.js",
+        "content/behavior-tracker.js",
+        "content/adaptive-engine.js",
         "content/dom-analyzer.js",
         "content/text-transformer.js",
         "content/reading-ruler.js",

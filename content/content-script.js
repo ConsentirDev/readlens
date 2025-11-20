@@ -18,6 +18,8 @@ class ReadLensOrchestrator {
     this.lazyLoader = null;
     this.cacheManager = null;
     this.taskScheduler = null;
+    this.behaviorTracker = null;
+    this.adaptiveEngine = null;
     this.isActive = false;
     this.performanceMonitor = new PerformanceMonitor();
     this.analyzer = new DOMAnalyzer();
@@ -72,6 +74,28 @@ class ReadLensOrchestrator {
         threshold: 0.01
       });
       this.lazyLoader.initialize();
+
+      // Initialize BehaviorTracker for adaptive learning
+      this.behaviorTracker = new BehaviorTracker({
+        enabled: this.config.adaptive?.enabled || false,
+        maxEvents: 1000
+      });
+      await this.behaviorTracker.loadPersistedData();
+
+      // Initialize AdaptiveEngine
+      this.adaptiveEngine = new AdaptiveEngine(this.behaviorTracker, {
+        enabled: this.config.adaptive?.enabled || false,
+        learningRate: this.config.adaptive?.learningRate || 0.1
+      });
+
+      // Learn from past behavior and apply learned settings
+      if (this.config.adaptive?.enabled) {
+        this.adaptiveEngine.learn();
+        const learnedSettings = this.adaptiveEngine.applyLearnedSettings();
+
+        // Merge learned settings with config (learned settings take precedence if confidence is high)
+        this.mergeLearnedSettings(learnedSettings);
+      }
 
       // Initialize processors based on enabled features
       await this.initializeProcessors();
@@ -132,6 +156,22 @@ class ReadLensOrchestrator {
   isDisabledForDomain() {
     const hostname = window.location.hostname;
     return this.config.disabledDomains?.includes(hostname) || false;
+  }
+
+  /**
+   * Merge learned settings into config
+   * @param {Object} learnedSettings - Settings learned by adaptive engine
+   */
+  mergeLearnedSettings(learnedSettings) {
+    for (const [feature, settings] of Object.entries(learnedSettings)) {
+      if (!this.config.features[feature]) {
+        this.config.features[feature] = {};
+      }
+
+      for (const [setting, value] of Object.entries(settings)) {
+        this.config.features[feature][setting] = value;
+      }
+    }
   }
 
   /**
@@ -589,6 +629,11 @@ class ReadLensOrchestrator {
   async handleFeatureToggle(feature, enabled) {
     console.log(`ReadLens: Toggling ${feature} to ${enabled}`);
 
+    // Track feature toggle behavior
+    if (this.behaviorTracker) {
+      this.behaviorTracker.trackFeatureToggle(feature, enabled);
+    }
+
     this.config.features[feature].enabled = enabled;
 
     // Re-initialize and re-apply
@@ -607,6 +652,13 @@ class ReadLensOrchestrator {
    */
   async handleSettingChange(feature, setting, value) {
     console.log(`ReadLens: Changing ${feature}.${setting} to ${value}`);
+
+    const oldValue = this.config.features[feature][setting];
+
+    // Track setting adjustment
+    if (this.behaviorTracker) {
+      this.behaviorTracker.trackSettingAdjustment(feature, setting, value, oldValue);
+    }
 
     this.config.features[feature][setting] = value;
 
@@ -682,6 +734,17 @@ class ReadLensOrchestrator {
       this.taskScheduler.logStats();
       this.taskScheduler.destroy();
       this.taskScheduler = null;
+    }
+
+    // Destroy adaptive learning components
+    if (this.behaviorTracker) {
+      this.behaviorTracker.destroy();
+      this.behaviorTracker = null;
+    }
+
+    if (this.adaptiveEngine) {
+      this.adaptiveEngine.destroy();
+      this.adaptiveEngine = null;
     }
 
     // Clear bionic highlights

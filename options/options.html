@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ReadLens Settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>ReadLens Settings</h1>
+      <p>Configure your reading enhancement preferences</p>
+    </header>
+
+    <main>
+      <section class="welcome" id="welcome-section" style="display: none;">
+        <h2>Welcome to ReadLens!</h2>
+        <p>
+          ReadLens enhances web reading with adaptive transformations designed for
+          accessibility and improved comprehension. All processing happens locally
+          on your device - no data is ever sent to external servers.
+        </p>
+        <p>
+          Get started by enabling features in the extension popup, or customize
+          advanced settings below.
+        </p>
+      </section>
+
+      <section class="settings-section">
+        <h2>General Settings</h2>
+
+        <div class="setting-item">
+          <label>
+            <input type="checkbox" id="enabled-checkbox">
+            <span>Enable ReadLens globally</span>
+          </label>
+          <p class="description">Toggle the extension on or off across all websites</p>
+        </div>
+
+        <div class="setting-item">
+          <label>
+            <input type="checkbox" id="adaptive-checkbox">
+            <span>Enable adaptive learning</span>
+          </label>
+          <p class="description">
+            Allow ReadLens to learn from your reading patterns and automatically
+            adjust settings for better readability
+          </p>
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <h2>Disabled Domains</h2>
+        <p class="description">
+          ReadLens will not run on these websites. You can add sites from the
+          extension popup or enter them manually below.
+        </p>
+        <textarea
+          id="disabled-domains"
+          rows="5"
+          placeholder="Enter one domain per line (e.g., example.com)"
+        ></textarea>
+      </section>
+
+      <section class="settings-section">
+        <h2>Privacy & Data</h2>
+        <div class="info-box">
+          <h3>Your Privacy Matters</h3>
+          <p>
+            ReadLens is designed with privacy as a core principle:
+          </p>
+          <ul>
+            <li>All processing happens locally in your browser</li>
+            <li>No data is sent to external servers</li>
+            <li>No tracking or analytics (unless you opt-in below)</li>
+            <li>Your reading patterns stay on your device</li>
+          </ul>
+        </div>
+
+        <div class="setting-item">
+          <label>
+            <input type="checkbox" id="analytics-checkbox">
+            <span>Enable optional anonymous analytics</span>
+          </label>
+          <p class="description">
+            Help improve ReadLens by sharing anonymous usage statistics.
+            No personal information or browsing data is collected.
+          </p>
+        </div>
+      </section>
+
+      <section class="settings-section">
+        <h2>About</h2>
+        <div class="about-info">
+          <p><strong>Version:</strong> <span id="version">1.0.0</span></p>
+          <p><strong>License:</strong> MIT (Open Source)</p>
+          <p>
+            <a href="https://github.com/yourusername/readlens" target="_blank">
+              GitHub Repository
+            </a>
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <button id="save-btn" class="btn-primary">Save Settings</button>
+      <button id="reset-btn" class="btn-secondary">Reset to Defaults</button>
+      <span id="save-status"></span>
+    </footer>
+  </div>
+
+  <script src="options.js"></script>
+</body>
+</html>

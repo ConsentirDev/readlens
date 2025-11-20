@@ -26,6 +26,7 @@
       "js": [
         "lib/text-segmenter.js",
         "lib/bionic-processor.js",
+        "content/style-manager.js",
         "content/dom-analyzer.js",
         "content/text-transformer.js",
         "content/reading-ruler.js",

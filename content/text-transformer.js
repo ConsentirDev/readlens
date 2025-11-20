@@ -4,77 +4,32 @@
  */
 
 class SpacingTransformer {
-  constructor(config = {}) {
+  constructor(config = {}, styleManager = null) {
     this.letterSpacing = config.letterSpacing || 0.03; // em units
     this.wordSpacing = config.wordSpacing || 0.16; // em units
     this.lineHeight = config.lineHeight || 1.5;
     this.paragraphSpacing = config.paragraphSpacing || 1.2; // em
 
-    this.styleId = 'readlens-spacing-styles';
+    this.styleManager = styleManager;
+
+    // Initialize CSS variables if styleManager is available
+    if (this.styleManager) {
+      this.updateCSSVariables();
+    }
   }
 
   /**
-   * Inject spacing styles into the page
+   * Update CSS variables via StyleManager
    */
-  injectStyles() {
-    let style = document.getElementById(this.styleId);
+  updateCSSVariables() {
+    if (!this.styleManager) return;
 
-    if (!style) {
-      style = document.createElement('style');
-      style.id = this.styleId;
-      document.head.appendChild(style);
-    }
-
-    // Build CSS with containment for performance
-    style.textContent = `
-      /* ReadLens Spacing Enhancement */
-      .readlens-enhanced {
-        contain: layout style;
-      }
-
-      .readlens-enhanced p,
-      .readlens-enhanced div,
-      .readlens-enhanced span,
-      .readlens-enhanced li,
-      .readlens-enhanced td,
-      .readlens-enhanced th,
-      .readlens-enhanced h1,
-      .readlens-enhanced h2,
-      .readlens-enhanced h3,
-      .readlens-enhanced h4,
-      .readlens-enhanced h5,
-      .readlens-enhanced h6 {
-        letter-spacing: ${this.letterSpacing}em !important;
-        word-spacing: ${this.wordSpacing}em !important;
-        line-height: ${this.lineHeight} !important;
-      }
-
-      .readlens-enhanced p {
-        margin-bottom: ${this.paragraphSpacing}em !important;
-      }
-
-      /* Preserve specific elements */
-      .readlens-enhanced code,
-      .readlens-enhanced pre,
-      .readlens-enhanced input,
-      .readlens-enhanced textarea,
-      .readlens-enhanced button,
-      .readlens-enhanced select,
-      .readlens-enhanced [contenteditable="true"] {
-        letter-spacing: normal !important;
-        word-spacing: normal !important;
-        line-height: normal !important;
-      }
-
-      /* Don't affect navigation */
-      .readlens-enhanced nav,
-      .readlens-enhanced [role="navigation"],
-      .readlens-enhanced .navigation,
-      .readlens-enhanced .menu {
-        letter-spacing: normal !important;
-        word-spacing: normal !important;
-      }
-    `;
+    this.styleManager.updateVariables({
+      letterSpacing: this.letterSpacing,
+      wordSpacing: this.wordSpacing,
+      lineHeight: this.lineHeight,
+      paragraphSpacing: this.paragraphSpacing
+    });
   }
 
   /**
@@ -82,8 +37,8 @@ class SpacingTransformer {
    * @param {HTMLElement} rootElement - Element to apply transformation to
    */
   applyToContent(rootElement = document.body) {
-    // Inject or update styles
-    this.injectStyles();
+    // Update CSS variables (instant, no DOM mutation)
+    this.updateCSSVariables();
 
     // Find main content area
     const analyzer = new DOMAnalyzer();
@@ -104,12 +59,6 @@ class SpacingTransformer {
     // Remove class from all elements
     const enhanced = document.querySelectorAll('.readlens-enhanced');
     enhanced.forEach(el => el.classList.remove('readlens-enhanced'));
-
-    // Remove stylesheet
-    const style = document.getElementById(this.styleId);
-    if (style) {
-      style.remove();
-    }
   }
 
   /**
@@ -130,8 +79,8 @@ class SpacingTransformer {
       this.paragraphSpacing = config.paragraphSpacing;
     }
 
-    // Re-inject styles with new values
-    this.injectStyles();
+    // Update CSS variables (instant, no DOM mutation)
+    this.updateCSSVariables();
   }
 }
 
@@ -140,7 +89,7 @@ class SpacingTransformer {
  * Comprehensive transformations optimized for dyslexic readers
  */
 class DyslexiaMode {
-  constructor(config = {}) {
+  constructor(config = {}, styleManager = null) {
     this.config = {
       font: config.font || 'OpenDyslexic',
       fontSize: config.fontSize || 16,
@@ -154,19 +103,31 @@ class DyslexiaMode {
       markerStyle: config.markerStyle || 'alternating'
     };
 
+    this.styleManager = styleManager;
     this.styleId = 'readlens-dyslexia-mode';
     this.overlayId = 'readlens-color-overlay';
+  }
+
+  /**
+   * Update CSS variables via StyleManager
+   */
+  updateCSSVariables() {
+    if (!this.styleManager) return;
+
+    this.styleManager.updateVariables({
+      dyslexiaFontSize: `${this.config.fontSize}pt`,
+      dyslexiaLineHeight: this.config.lineHeight,
+      dyslexiaLetterSpacing: this.config.letterSpacing,
+      dyslexiaWordSpacing: this.config.wordSpacing
+    });
   }
 
   /**
    * Enable dyslexia mode
    */
   async enable() {
-    // Load font (if using web font - for now we'll use system fallbacks)
-    // await this.loadFont();
-
-    // Inject styles
-    this.injectStyles();
+    // Update CSS variables (instant, no DOM mutation)
+    this.updateCSSVariables();
 
     // Apply to main content
     const analyzer = new DOMAnalyzer();
@@ -183,63 +144,6 @@ class DyslexiaMode {
     if (this.config.colorOverlay) {
       this.applyColorOverlay();
     }
-  }
-
-  /**
-   * Inject dyslexia-friendly styles
-   */
-  injectStyles() {
-    let style = document.getElementById(this.styleId);
-
-    if (!style) {
-      style = document.createElement('style');
-      style.id = this.styleId;
-      document.head.appendChild(style);
-    }
-
-    style.textContent = `
-      /* ReadLens Dyslexia Mode */
-      .readlens-dyslexia-enhanced * {
-        font-family: 'Comic Sans MS', 'OpenDyslexic', sans-serif !important;
-        font-size: ${this.config.fontSize}pt !important;
-        line-height: ${this.config.lineHeight} !important;
-        letter-spacing: ${this.config.letterSpacing}em !important;
-        word-spacing: ${this.config.wordSpacing}em !important;
-      }
-
-      /* Preserve code blocks */
-      .readlens-dyslexia-enhanced code,
-      .readlens-dyslexia-enhanced pre {
-        font-family: 'Courier New', monospace !important;
-        letter-spacing: normal !important;
-      }
-
-      /* High contrast */
-      .readlens-dyslexia-enhanced {
-        color: #000 !important;
-        background-color: #fff !important;
-      }
-
-      /* Left-align (avoid justified text) */
-      .readlens-dyslexia-enhanced p,
-      .readlens-dyslexia-enhanced div {
-        text-align: left !important;
-      }
-
-      /* Limit line length */
-      .readlens-dyslexia-enhanced p,
-      .readlens-dyslexia-enhanced div {
-        max-width: 70ch !important;
-      }
-
-      /* Preserve interactive elements */
-      .readlens-dyslexia-enhanced input,
-      .readlens-dyslexia-enhanced textarea,
-      .readlens-dyslexia-enhanced button {
-        font-family: -apple-system, system-ui, sans-serif !important;
-        font-size: 14px !important;
-      }
-    `;
   }
 
   /**
@@ -306,16 +210,9 @@ class DyslexiaMode {
     const enhanced = document.querySelectorAll('.readlens-dyslexia-enhanced');
     enhanced.forEach(el => el.classList.remove('readlens-dyslexia-enhanced'));
 
-    // Remove styles
-    const styles = [
-      this.styleId,
-      'readlens-line-markers'
-    ];
-
-    styles.forEach(id => {
-      const style = document.getElementById(id);
-      if (style) style.remove();
-    });
+    // Remove line markers style (if exists)
+    const lineMarkersStyle = document.getElementById('readlens-line-markers');
+    if (lineMarkersStyle) lineMarkersStyle.remove();
 
     // Remove overlay
     const overlay = document.getElementById(this.overlayId);

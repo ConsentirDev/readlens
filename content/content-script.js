@@ -19,6 +19,7 @@ class ReadLensOrchestrator {
     this.performanceMonitor = new PerformanceMonitor();
     this.analyzer = new DOMAnalyzer();
     this.mainContent = null;
+    this.styleManager = null;
 
     // Bionic reading highlights
     this.bionicHighlight = null;
@@ -45,6 +46,10 @@ class ReadLensOrchestrator {
         console.log('ReadLens: Disabled for', window.location.hostname);
         return;
       }
+
+      // Initialize StyleManager first (provides CSS variable infrastructure)
+      this.styleManager = new StyleManager();
+      this.styleManager.initialize();
 
       // Initialize processors based on enabled features
       await this.initializeProcessors();
@@ -118,14 +123,14 @@ class ReadLensOrchestrator {
       this.processors.bionic = new BionicProcessor(features.bionic);
     }
 
-    // Spacing
+    // Spacing (pass styleManager for CSS variable updates)
     if (features.spacing?.enabled) {
-      this.processors.spacing = new SpacingTransformer(features.spacing);
+      this.processors.spacing = new SpacingTransformer(features.spacing, this.styleManager);
     }
 
-    // Dyslexia Mode
+    // Dyslexia Mode (pass styleManager for CSS variable updates)
     if (features.dyslexia?.enabled) {
-      this.processors.dyslexia = new DyslexiaMode(features.dyslexia);
+      this.processors.dyslexia = new DyslexiaMode(features.dyslexia, this.styleManager);
     }
 
     // Reading Ruler
@@ -586,6 +591,12 @@ class ReadLensOrchestrator {
     // Terminate worker
     if (this.processors.bionic?.worker) {
       this.processors.bionic.terminateWorker();
+    }
+
+    // Destroy StyleManager (removes stylesheets and CSS variables)
+    if (this.styleManager) {
+      this.styleManager.destroy();
+      this.styleManager = null;
     }
 
     // Clear processor references

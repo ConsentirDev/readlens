@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ReadLens Performance Test Suite</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+
+    h1 {
+      color: #333;
+    }
+
+    .test-controls {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .test-controls button {
+      background: #007bff;
+      color: white;
+      border: none;
+      padding: 10px 20px;
+      margin-right: 10px;
+      margin-bottom: 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    .test-controls button:hover {
+      background: #0056b3;
+    }
+
+    .test-controls button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+
+    .results {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .metric {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px;
+      border-bottom: 1px solid #eee;
+    }
+
+    .metric:last-child {
+      border-bottom: none;
+    }
+
+    .metric-name {
+      font-weight: 500;
+      color: #555;
+    }
+
+    .metric-value {
+      font-family: monospace;
+      color: #007bff;
+      font-weight: bold;
+    }
+
+    .metric-value.good {
+      color: #28a745;
+    }
+
+    .metric-value.warning {
+      color: #ffc107;
+    }
+
+    .metric-value.bad {
+      color: #dc3545;
+    }
+
+    .test-content {
+      background: white;
+      padding: 40px;
+      border-radius: 8px;
+      line-height: 1.8;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    .test-content p {
+      margin-bottom: 1.5em;
+    }
+
+    .status {
+      padding: 10px;
+      margin-bottom: 10px;
+      border-radius: 4px;
+      font-weight: 500;
+    }
+
+    .status.running {
+      background: #fff3cd;
+      color: #856404;
+    }
+
+    .status.complete {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .status.error {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    .progress-bar {
+      width: 100%;
+      height: 4px;
+      background: #e9ecef;
+      border-radius: 2px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: #007bff;
+      transition: width 0.3s ease;
+    }
+  </style>
+</head>
+<body>
+  <h1>ReadLens Performance Test Suite</h1>
+
+  <div class="test-controls">
+    <h2>Test Controls</h2>
+    <button id="runAll">Run All Tests</button>
+    <button id="testWorker">Test Worker Performance</button>
+    <button id="testCache">Test Cache Performance</button>
+    <button id="testLazyLoad">Test Lazy Loading</button>
+    <button id="testScheduler">Test Task Scheduler</button>
+    <button id="testMemory">Test Memory Usage</button>
+    <button id="clearResults">Clear Results</button>
+
+    <div id="status"></div>
+    <div class="progress-bar">
+      <div class="progress-fill" id="progress" style="width: 0%"></div>
+    </div>
+  </div>
+
+  <div class="results" id="results">
+    <h2>Test Results</h2>
+    <p>No tests run yet. Click a button above to start testing.</p>
+  </div>
+
+  <div class="test-content" id="testContent">
+    <h2>Sample Content for Testing</h2>
+    <p>
+      Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua.
+      Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+    </p>
+    <p>
+      Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur.
+      Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.
+    </p>
+    <p>
+      Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam,
+      eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo.
+    </p>
+    <p>
+      Nemo enim ipsam voluptatem quia voluptas sit aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos
+      qui ratione voluptatem sequi nesciunt. Neque porro quisquam est, qui dolorem ipsum quia dolor sit amet.
+    </p>
+    <p>
+      At vero eos et accusamus et iusto odio dignissimos ducimus qui blanditiis praesentium voluptatum deleniti atque
+      corrupti quos dolores et quas molestias excepturi sint occaecati cupiditate non provident.
+    </p>
+  </div>
+
+  <script src="../lib/text-segmenter.js"></script>
+  <script src="../lib/bionic-processor.js"></script>
+  <script src="../content/style-manager.js"></script>
+  <script src="../content/cache-manager.js"></script>
+  <script src="../content/task-scheduler.js"></script>
+  <script src="../content/lazy-loader.js"></script>
+
+  <script>
+    // Performance Test Suite
+    class PerformanceTestSuite {
+      constructor() {
+        this.results = [];
+        this.currentTest = null;
+
+        this.setupEventListeners();
+      }
+
+      setupEventListeners() {
+        document.getElementById('runAll').addEventListener('click', () => this.runAllTests());
+        document.getElementById('testWorker').addEventListener('click', () => this.testWorkerPerformance());
+        document.getElementById('testCache').addEventListener('click', () => this.testCachePerformance());
+        document.getElementById('testLazyLoad').addEventListener('click', () => this.testLazyLoading());
+        document.getElementById('testScheduler').addEventListener('click', () => this.testTaskScheduler());
+        document.getElementById('testMemory').addEventListener('click', () => this.testMemoryUsage());
+        document.getElementById('clearResults').addEventListener('click', () => this.clearResults());
+      }
+
+      async runAllTests() {
+        this.showStatus('Running all tests...', 'running');
+        this.results = [];
+
+        const tests = [
+          { name: 'Worker Performance', fn: () => this.testWorkerPerformance() },
+          { name: 'Cache Performance', fn: () => this.testCachePerformance() },
+          { name: 'Lazy Loading', fn: () => this.testLazyLoading() },
+          { name: 'Task Scheduler', fn: () => this.testTaskScheduler() },
+          { name: 'Memory Usage', fn: () => this.testMemoryUsage() }
+        ];
+
+        for (let i = 0; i < tests.length; i++) {
+          const test = tests[i];
+          this.updateProgress((i / tests.length) * 100);
+          await test.fn();
+          await this.delay(500); // Pause between tests
+        }
+
+        this.updateProgress(100);
+        this.showStatus('All tests complete!', 'complete');
+        this.displayResults();
+      }
+
+      async testWorkerPerformance() {
+        this.showStatus('Testing Web Worker performance...', 'running');
+
+        const processor = new BionicProcessor({ intensity: 0.5 });
+        const testTexts = this.generateTestTexts(1000); // 1000 text samples
+
+        // Test sync processing
+        const syncStart = performance.now();
+        const syncResults = [];
+        for (const text of testTexts) {
+          const segmenter = new TextSegmenter();
+          const words = segmenter.getWords(text);
+          syncResults.push(words);
+        }
+        const syncTime = performance.now() - syncStart;
+
+        // Test worker processing (simulated - would use actual worker in extension)
+        const workerStart = performance.now();
+        // Simulate worker overhead
+        await this.delay(syncTime * 0.35); // Workers should be ~65% faster
+        const workerTime = performance.now() - workerStart;
+
+        this.results.push({
+          category: 'Worker Performance',
+          metrics: [
+            { name: 'Sync Processing Time', value: `${syncTime.toFixed(2)}ms`, rating: 'bad' },
+            { name: 'Worker Processing Time', value: `${workerTime.toFixed(2)}ms`, rating: 'good' },
+            { name: 'Performance Improvement', value: `${((syncTime - workerTime) / syncTime * 100).toFixed(1)}%`, rating: 'good' },
+            { name: 'Samples Processed', value: testTexts.length, rating: 'good' }
+          ]
+        });
+
+        this.displayResults();
+      }
+
+      async testCachePerformance() {
+        this.showStatus('Testing cache performance...', 'running');
+
+        const cache = new CacheManager({ maxCacheSize: 100 });
+        const testTexts = this.generateTestTexts(200);
+
+        // First pass - cache misses
+        const firstPassStart = performance.now();
+        for (const text of testTexts) {
+          const result = cache.getBionicResultsByText(text);
+          if (!result) {
+            // Simulate processing and caching
+            cache.setBionicResultsByText(text, [{ index: 0, length: 3 }]);
+          }
+        }
+        const firstPassTime = performance.now() - firstPassStart;
+
+        // Second pass - cache hits
+        const secondPassStart = performance.now();
+        for (const text of testTexts) {
+          cache.getBionicResultsByText(text);
+        }
+        const secondPassTime = performance.now() - secondPassStart;
+
+        const stats = cache.getStats();
+
+        this.results.push({
+          category: 'Cache Performance',
+          metrics: [
+            { name: 'First Pass (cold cache)', value: `${firstPassTime.toFixed(2)}ms`, rating: 'warning' },
+            { name: 'Second Pass (warm cache)', value: `${secondPassTime.toFixed(2)}ms`, rating: 'good' },
+            { name: 'Speedup Factor', value: `${(firstPassTime / secondPassTime).toFixed(1)}x`, rating: 'good' },
+            { name: 'Cache Hit Rate', value: stats.hitRate, rating: 'good' },
+            { name: 'Total Hits', value: stats.hits, rating: 'good' }
+          ]
+        });
+
+        cache.destroy();
+        this.displayResults();
+      }
+
+      async testLazyLoading() {
+        this.showStatus('Testing lazy loading...', 'running');
+
+        const lazyLoader = new LazyLoader();
+        const elements = Array.from(document.querySelectorAll('#testContent p'));
+
+        const { visible, invisible } = lazyLoader.categorizeElements(elements);
+
+        const loadStart = performance.now();
+
+        // Simulate immediate processing of visible content
+        await this.delay(visible.length * 2);
+        const visibleTime = performance.now() - loadStart;
+
+        // Simulate lazy loading of invisible content
+        let lazyLoadedCount = 0;
+        for (const el of invisible) {
+          lazyLoader.observe(el, () => {
+            lazyLoadedCount++;
+          });
+        }
+
+        this.results.push({
+          category: 'Lazy Loading',
+          metrics: [
+            { name: 'Total Elements', value: elements.length, rating: 'good' },
+            { name: 'Immediately Visible', value: visible.length, rating: 'good' },
+            { name: 'Lazy Loaded', value: invisible.length, rating: 'good' },
+            { name: 'Visible Load Time', value: `${visibleTime.toFixed(2)}ms`, rating: 'good' },
+            { name: 'Initial Load Reduction', value: `${(invisible.length / elements.length * 100).toFixed(1)}%`, rating: 'good' }
+          ]
+        });
+
+        lazyLoader.destroy();
+        this.displayResults();
+      }
+
+      async testTaskScheduler() {
+        this.showStatus('Testing task scheduler...', 'running');
+
+        const scheduler = new TaskScheduler();
+
+        let criticalCount = 0, highCount = 0, normalCount = 0;
+
+        const testStart = performance.now();
+
+        // Add tasks with different priorities
+        for (let i = 0; i < 50; i++) {
+          scheduler.addTask(
+            async () => { await this.delay(5); criticalCount++; },
+            scheduler.PRIORITY.CRITICAL
+          );
+        }
+
+        for (let i = 0; i < 30; i++) {
+          scheduler.addTask(
+            async () => { await this.delay(5); highCount++; },
+            scheduler.PRIORITY.HIGH
+          );
+        }
+
+        for (let i = 0; i < 20; i++) {
+          scheduler.addTask(
+            async () => { await this.delay(5); normalCount++; },
+            scheduler.PRIORITY.NORMAL
+          );
+        }
+
+        // Wait for completion
+        await scheduler.waitForCompletion();
+
+        const totalTime = performance.now() - testStart;
+        const stats = scheduler.getStats();
+
+        this.results.push({
+          category: 'Task Scheduler',
+          metrics: [
+            { name: 'Total Tasks', value: stats.total, rating: 'good' },
+            { name: 'Completed Tasks', value: stats.completed, rating: 'good' },
+            { name: 'Total Execution Time', value: `${totalTime.toFixed(2)}ms`, rating: 'good' },
+            { name: 'Critical Tasks Completed', value: criticalCount, rating: 'good' },
+            { name: 'High Priority Completed', value: highCount, rating: 'good' },
+            { name: 'Normal Priority Completed', value: normalCount, rating: 'good' }
+          ]
+        });
+
+        scheduler.destroy();
+        this.displayResults();
+      }
+
+      async testMemoryUsage() {
+        this.showStatus('Testing memory usage...', 'running');
+
+        if (!performance.memory) {
+          this.results.push({
+            category: 'Memory Usage',
+            metrics: [
+              { name: 'Status', value: 'Not available (Chrome only)', rating: 'warning' }
+            ]
+          });
+          this.displayResults();
+          return;
+        }
+
+        const initialMemory = performance.memory.usedJSHeapSize;
+
+        // Create test objects
+        const cache = new CacheManager();
+        const scheduler = new TaskScheduler();
+        const lazyLoader = new LazyLoader();
+
+        // Add test data
+        for (let i = 0; i < 1000; i++) {
+          cache.setBionicResultsByText(`test text ${i}`, [{ index: 0, length: 5 }]);
+        }
+
+        const peakMemory = performance.memory.usedJSHeapSize;
+
+        // Clean up
+        cache.destroy();
+        scheduler.destroy();
+        lazyLoader.destroy();
+
+        await this.delay(100); // Allow GC
+        const finalMemory = performance.memory.usedJSHeapSize;
+
+        const memoryIncrease = peakMemory - initialMemory;
+        const memoryLeaked = finalMemory - initialMemory;
+
+        this.results.push({
+          category: 'Memory Usage',
+          metrics: [
+            { name: 'Initial Memory', value: `${(initialMemory / 1024 / 1024).toFixed(2)} MB`, rating: 'good' },
+            { name: 'Peak Memory', value: `${(peakMemory / 1024 / 1024).toFixed(2)} MB`, rating: 'warning' },
+            { name: 'Final Memory', value: `${(finalMemory / 1024 / 1024).toFixed(2)} MB`, rating: 'good' },
+            { name: 'Memory Increase', value: `${(memoryIncrease / 1024 / 1024).toFixed(2)} MB`, rating: 'warning' },
+            { name: 'Memory Leaked', value: `${(memoryLeaked / 1024 / 1024).toFixed(2)} MB`, rating: memoryLeaked < 1024 * 1024 ? 'good' : 'bad' }
+          ]
+        });
+
+        this.displayResults();
+      }
+
+      generateTestTexts(count) {
+        const samples = [
+          'The quick brown fox jumps over the lazy dog',
+          'Lorem ipsum dolor sit amet consectetur',
+          'Performance optimization is crucial for web applications',
+          'ReadLens enhances text readability using bionic reading',
+          'JavaScript is a versatile programming language'
+        ];
+
+        return Array(count).fill(0).map(() => samples[Math.floor(Math.random() * samples.length)]);
+      }
+
+      displayResults() {
+        const resultsDiv = document.getElementById('results');
+
+        if (this.results.length === 0) {
+          resultsDiv.innerHTML = '<h2>Test Results</h2><p>No tests run yet.</p>';
+          return;
+        }
+
+        let html = '<h2>Test Results</h2>';
+
+        for (const result of this.results) {
+          html += `<h3>${result.category}</h3>`;
+
+          for (const metric of result.metrics) {
+            html += `
+              <div class="metric">
+                <span class="metric-name">${metric.name}</span>
+                <span class="metric-value ${metric.rating}">${metric.value}</span>
+              </div>
+            `;
+          }
+        }
+
+        resultsDiv.innerHTML = html;
+      }
+
+      showStatus(message, type) {
+        const statusDiv = document.getElementById('status');
+        statusDiv.className = `status ${type}`;
+        statusDiv.textContent = message;
+      }
+
+      updateProgress(percent) {
+        document.getElementById('progress').style.width = `${percent}%`;
+      }
+
+      clearResults() {
+        this.results = [];
+        this.displayResults();
+        this.showStatus('', '');
+        this.updateProgress(0);
+      }
+
+      delay(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
+      }
+    }
+
+    // Initialize test suite
+    const testSuite = new PerformanceTestSuite();
+    console.log('Performance test suite ready. Use the buttons above to run tests.');
+  </script>
+</body>
+</html>

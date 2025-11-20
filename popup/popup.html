@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ReadLens</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>ReadLens</h1>
+      <div class="toggle-main">
+        <label class="switch">
+          <input type="checkbox" id="master-toggle">
+          <span class="slider"></span>
+        </label>
+        <span id="status-text">Enabled</span>
+      </div>
+    </header>
+
+    <div class="features">
+      <!-- Bionic Reading -->
+      <div class="feature-card">
+        <div class="feature-header">
+          <label class="switch">
+            <input type="checkbox" class="feature-toggle" data-feature="bionic">
+            <span class="slider"></span>
+          </label>
+          <div class="feature-info">
+            <h3>Bionic Reading</h3>
+            <p>Emphasize word beginnings</p>
+          </div>
+        </div>
+        <div class="feature-controls" data-feature="bionic" style="display: none;">
+          <label>Intensity</label>
+          <input type="range" min="0" max="100" value="50"
+                 class="slider-input" data-setting="intensity">
+          <span class="value-display">50%</span>
+        </div>
+      </div>
+
+      <!-- Spacing -->
+      <div class="feature-card">
+        <div class="feature-header">
+          <label class="switch">
+            <input type="checkbox" class="feature-toggle" data-feature="spacing" checked>
+            <span class="slider"></span>
+          </label>
+          <div class="feature-info">
+            <h3>Enhanced Spacing</h3>
+            <p>Increase text readability</p>
+          </div>
+        </div>
+        <div class="feature-controls" data-feature="spacing">
+          <label>Letter spacing</label>
+          <input type="range" min="0" max="20" value="3"
+                 class="slider-input" data-setting="letterSpacing">
+          <span class="value-display">0.03em</span>
+
+          <label>Line height</label>
+          <input type="range" min="10" max="30" value="15"
+                 class="slider-input" data-setting="lineHeight">
+          <span class="value-display">1.5</span>
+        </div>
+      </div>
+
+      <!-- Dyslexia Mode -->
+      <div class="feature-card">
+        <div class="feature-header">
+          <label class="switch">
+            <input type="checkbox" class="feature-toggle" data-feature="dyslexia">
+            <span class="slider"></span>
+          </label>
+          <div class="feature-info">
+            <h3>Dyslexia Mode</h3>
+            <p>Optimized for dyslexic readers</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Reading Ruler -->
+      <div class="feature-card">
+        <div class="feature-header">
+          <label class="switch">
+            <input type="checkbox" class="feature-toggle" data-feature="ruler">
+            <span class="slider"></span>
+          </label>
+          <div class="feature-info">
+            <h3>Reading Ruler</h3>
+            <p>Visual reading guide</p>
+          </div>
+        </div>
+        <div class="feature-controls" data-feature="ruler" style="display: none;">
+          <label>Mode</label>
+          <select class="select-input" data-setting="mode">
+            <option value="cursor">Follow Cursor</option>
+            <option value="auto">Auto-advance</option>
+            <option value="manual">Manual (Arrow Keys)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Focus Mode -->
+      <div class="feature-card">
+        <div class="feature-header">
+          <label class="switch">
+            <input type="checkbox" class="feature-toggle" data-feature="focus">
+            <span class="slider"></span>
+          </label>
+          <div class="feature-info">
+            <h3>Focus Mode</h3>
+            <p>Reduce distractions</p>
+          </div>
+        </div>
+        <div class="feature-controls" data-feature="focus" style="display: none;">
+          <label>Intensity</label>
+          <select class="select-input" data-setting="intensity">
+            <option value="light">Light</option>
+            <option value="medium" selected>Medium</option>
+            <option value="aggressive">Aggressive</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <footer>
+      <button id="options-btn" class="btn-secondary">
+        Settings
+      </button>
+      <button id="disable-domain-btn" class="btn-secondary">
+        Disable on this site
+      </button>
+    </footer>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

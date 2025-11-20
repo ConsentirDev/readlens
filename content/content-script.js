@@ -241,14 +241,17 @@ class ReadLensOrchestrator {
     // Separate visible from invisible nodes for priority processing
     const { visible, invisible } = this.categorizeByVisibility(textNodes);
 
-    // Process visible nodes immediately
-    const visibleRanges = this.processBionicBatch(visible);
+    // Initialize worker
+    this.processors.bionic.initializeWorker();
+
+    // Process visible nodes immediately (async with worker)
+    const visibleRanges = await this.processBionicBatchAsync(visible);
     this.applyBionicHighlights(visibleRanges);
 
     // Process invisible nodes when idle
     if (invisible.length > 0) {
-      requestIdleCallback(() => {
-        const invisibleRanges = this.processBionicBatch(invisible);
+      requestIdleCallback(async () => {
+        const invisibleRanges = await this.processBionicBatchAsync(invisible);
         this.applyBionicHighlights(invisibleRanges);
       }, { timeout: 2000 });
     }
@@ -324,7 +327,7 @@ class ReadLensOrchestrator {
   }
 
   /**
-   * Process a batch of text nodes for bionic reading
+   * Process a batch of text nodes for bionic reading (sync - kept for fallback)
    * @param {Array<Text>} textNodes
    * @returns {Array<StaticRange>}
    */
@@ -341,6 +344,28 @@ class ReadLensOrchestrator {
     }
 
     return allRanges;
+  }
+
+  /**
+   * Process a batch of text nodes asynchronously using Web Worker
+   * @param {Array<Text>} textNodes
+   * @returns {Promise<Array<StaticRange>>}
+   */
+  async processBionicBatchAsync(textNodes) {
+    if (textNodes.length === 0) return [];
+
+    try {
+      // Process in worker
+      const results = await this.processors.bionic.processTextNodesAsync(textNodes);
+
+      // Create ranges on main thread
+      const ranges = this.processors.bionic.createRangesFromResults(textNodes, results);
+
+      return ranges;
+    } catch (error) {
+      console.warn('Error in async bionic processing, falling back to sync:', error);
+      return this.processBionicBatch(textNodes);
+    }
   }
 
   /**
@@ -547,13 +572,25 @@ class ReadLensOrchestrator {
    * Clean up resources
    */
   destroy() {
+    // Disconnect observers
     if (this.observer) {
       this.observer.disconnect();
     }
 
+    // Clear bionic highlights
     if (this.bionicHighlight && CSS.highlights) {
+      this.bionicHighlight.clear();
       CSS.highlights.delete('bionic-emphasis');
     }
+
+    // Terminate worker
+    if (this.processors.bionic?.worker) {
+      this.processors.bionic.terminateWorker();
+    }
+
+    // Clear processor references
+    this.processors = {};
+    this.mainContent = null;
 
     this.isActive = false;
   }

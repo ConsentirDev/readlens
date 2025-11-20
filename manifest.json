@@ -50,7 +50,8 @@
     {
       "resources": [
         "assets/fonts/*",
-        "lib/typography-engine.wasm"
+        "lib/typography-engine.wasm",
+        "lib/bionic-worker-thread.js"
       ],
       "matches": ["<all_urls>"]
     }

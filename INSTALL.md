@@ -14,30 +14,31 @@ git clone <repository-url>
 cd readlens
 ```
 
-### 2. (Optional) Generate Custom Icons
+### 2. Load the Extension in Chrome
 
-If you have ImageMagick installed, you can generate custom icons:
-
-```bash
-./create-icons.sh
-```
-
-Otherwise, Chrome will use default extension icons.
-
-### 3. Load the Extension in Chrome
+**Note:** Custom icons are not required. The extension will work without them (Chrome will use default icons).
 
 1. Open Google Chrome
 2. Navigate to `chrome://extensions`
 3. Enable "Developer mode" (toggle in the top right)
 4. Click "Load unpacked"
-5. Select the `readlens` folder
-6. The extension should now appear in your extensions list
+5. Select the `readlens` folder (at `/Users/jordan/readlens`)
+6. The extension should now appear in your extensions list with a default puzzle piece icon
 
-### 4. Verify Installation
+### 3. Verify Installation
 
 - You should see the ReadLens icon in your Chrome toolbar
 - Click the icon to open the popup
 - Navigate to `chrome://extensions` and ensure ReadLens shows no errors
+
+### 4. (Optional) Add Custom Icons
+
+If you want custom icons instead of the default Chrome extension icon:
+
+1. Install ImageMagick: `brew install imagemagick` (macOS) or `sudo apt-get install imagemagick` (Linux)
+2. Run `./create-icons.sh` to generate PNG icons
+3. Update `manifest.json` to reference the icons (see git history for icon configuration)
+4. Reload the extension in `chrome://extensions`
 
 ## First-Time Setup
 

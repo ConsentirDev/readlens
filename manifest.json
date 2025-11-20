@@ -27,6 +27,7 @@
         "lib/text-segmenter.js",
         "lib/bionic-processor.js",
         "content/style-manager.js",
+        "content/cache-manager.js",
         "content/lazy-loader.js",
         "content/dom-analyzer.js",
         "content/text-transformer.js",

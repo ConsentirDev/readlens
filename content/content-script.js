@@ -16,6 +16,7 @@ class ReadLensOrchestrator {
     this.config = null;
     this.observer = null;
     this.lazyLoader = null;
+    this.cacheManager = null;
     this.isActive = false;
     this.performanceMonitor = new PerformanceMonitor();
     this.analyzer = new DOMAnalyzer();
@@ -51,6 +52,12 @@ class ReadLensOrchestrator {
       // Initialize StyleManager first (provides CSS variable infrastructure)
       this.styleManager = new StyleManager();
       this.styleManager.initialize();
+
+      // Initialize CacheManager for transform result caching
+      this.cacheManager = new CacheManager({
+        maxCacheSize: 1000,
+        ttl: 300000 // 5 minutes
+      });
 
       // Initialize LazyLoader for progressive content loading
       this.lazyLoader = new LazyLoader({
@@ -185,6 +192,13 @@ class ReadLensOrchestrator {
 
       this.isActive = true;
       console.log('ReadLens: Successfully initialized');
+
+      // Log cache stats after a delay (once lazy loading has had time to work)
+      if (this.cacheManager) {
+        setTimeout(() => {
+          this.cacheManager.logStats();
+        }, 5000);
+      }
 
     } catch (error) {
       console.error('ReadLens run error:', error);
@@ -369,11 +383,48 @@ class ReadLensOrchestrator {
     if (textNodes.length === 0) return [];
 
     try {
-      // Process in worker
-      const results = await this.processors.bionic.processTextNodesAsync(textNodes);
+      // Check cache first
+      const uncachedNodes = [];
+      const allResults = [];
 
-      // Create ranges on main thread
-      const ranges = this.processors.bionic.createRangesFromResults(textNodes, results);
+      for (let i = 0; i < textNodes.length; i++) {
+        const node = textNodes[i];
+        const text = node.textContent;
+
+        // Try to get from cache by text content
+        const cached = this.cacheManager.getBionicResultsByText(text);
+
+        if (cached) {
+          // Use cached result
+          allResults[i] = cached;
+        } else {
+          // Need to process this node
+          uncachedNodes.push({ node, index: i });
+        }
+      }
+
+      // Process uncached nodes if any
+      if (uncachedNodes.length > 0) {
+        const nodesToProcess = uncachedNodes.map(item => item.node);
+        const freshResults = await this.processors.bionic.processTextNodesAsync(nodesToProcess);
+
+        // Store in cache and merge with cached results
+        for (let i = 0; i < uncachedNodes.length; i++) {
+          const { node, index } = uncachedNodes[i];
+          const result = freshResults[i];
+
+          // Cache by text content for reuse
+          this.cacheManager.setBionicResultsByText(node.textContent, result);
+
+          // Cache by node reference
+          this.cacheManager.setBionicResults(node, result);
+
+          allResults[index] = result;
+        }
+      }
+
+      // Create ranges from all results (cached + fresh)
+      const ranges = this.processors.bionic.createRangesFromResults(textNodes, allResults);
 
       return ranges;
     } catch (error) {
@@ -595,6 +646,13 @@ class ReadLensOrchestrator {
     if (this.lazyLoader) {
       this.lazyLoader.destroy();
       this.lazyLoader = null;
+    }
+
+    // Log cache stats and destroy
+    if (this.cacheManager) {
+      this.cacheManager.logStats();
+      this.cacheManager.destroy();
+      this.cacheManager = null;
     }
 
     // Clear bionic highlights

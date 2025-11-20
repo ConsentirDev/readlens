@@ -61,6 +61,11 @@ class PopupController {
         focus: {
           enabled: false,
           intensity: 'medium'
+        },
+        theme: {
+          enabled: false,
+          currentTheme: 'system',
+          autoSwitch: false
         }
       },
       disabledDomains: []
@@ -92,7 +97,8 @@ class PopupController {
       // Update control values
       const controls = document.querySelectorAll(
         `.feature-controls[data-feature="${feature}"] .slider-input,
-         .feature-controls[data-feature="${feature}"] .select-input`
+         .feature-controls[data-feature="${feature}"] .select-input,
+         .feature-controls[data-feature="${feature}"] .checkbox-input`
       );
 
       for (const control of controls) {
@@ -107,6 +113,8 @@ class PopupController {
             } else if (setting === 'intensity') {
               control.value = settings[setting] * 100;
             }
+          } else if (control.type === 'checkbox') {
+            control.checked = settings[setting];
           } else {
             control.value = settings[setting];
           }
@@ -164,7 +172,22 @@ class PopupController {
       });
     });
 
+    // Checkbox inputs
+    document.querySelectorAll('.checkbox-input').forEach(checkbox => {
+      checkbox.addEventListener('change', (e) => {
+        this.handleSettingChange(e.target);
+      });
+    });
+
     // Buttons
+    document.getElementById('speed-reader-btn').addEventListener('click', () => {
+      this.launchSpeedReader();
+    });
+
+    document.getElementById('tts-btn').addEventListener('click', () => {
+      this.launchTTS();
+    });
+
     document.getElementById('options-btn').addEventListener('click', () => {
       chrome.runtime.openOptionsPage();
     });
@@ -260,6 +283,8 @@ class PopupController {
       } else {
         value = rawValue;
       }
+    } else if (control.type === 'checkbox') {
+      value = control.checked;
     } else {
       value = control.value;
     }
@@ -306,6 +331,38 @@ class PopupController {
       chrome.tabs.reload(this.currentTab.id);
     } catch (error) {
       console.error('Error toggling domain:', error);
+    }
+  }
+
+  async launchSpeedReader() {
+    if (!this.currentTab || !this.currentTab.id) return;
+
+    try {
+      await chrome.tabs.sendMessage(this.currentTab.id, {
+        type: 'launch_speed_reader'
+      });
+
+      // Close popup
+      window.close();
+    } catch (error) {
+      console.error('Error launching speed reader:', error);
+      // Content script might not be loaded yet
+    }
+  }
+
+  async launchTTS() {
+    if (!this.currentTab || !this.currentTab.id) return;
+
+    try {
+      await chrome.tabs.sendMessage(this.currentTab.id, {
+        type: 'launch_tts'
+      });
+
+      // Close popup
+      window.close();
+    } catch (error) {
+      console.error('Error launching TTS:', error);
+      // Content script might not be loaded yet
     }
   }
 

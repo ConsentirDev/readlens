@@ -122,9 +122,45 @@
           </select>
         </div>
       </div>
+
+      <!-- Theme -->
+      <div class="feature-card">
+        <div class="feature-header">
+          <label class="switch">
+            <input type="checkbox" class="feature-toggle" data-feature="theme">
+            <span class="slider"></span>
+          </label>
+          <div class="feature-info">
+            <h3>Custom Theme</h3>
+            <p>Change page colors</p>
+          </div>
+        </div>
+        <div class="feature-controls" data-feature="theme" style="display: none;">
+          <label>Theme</label>
+          <select class="select-input" data-setting="currentTheme">
+            <option value="system" selected>System Default</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+            <option value="sepia">Sepia</option>
+            <option value="night">Night</option>
+            <option value="highContrast">High Contrast</option>
+          </select>
+
+          <label class="switch-label">
+            <input type="checkbox" class="checkbox-input" data-setting="autoSwitch">
+            <span>Auto-switch by time</span>
+          </label>
+        </div>
+      </div>
     </div>
 
     <footer>
+      <button id="speed-reader-btn" class="btn-primary">
+        📖 Speed Reader
+      </button>
+      <button id="tts-btn" class="btn-primary">
+        🔊 Read Aloud
+      </button>
       <button id="options-btn" class="btn-secondary">
         Settings
       </button>

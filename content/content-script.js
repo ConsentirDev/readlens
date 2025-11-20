@@ -20,6 +20,9 @@ class ReadLensOrchestrator {
     this.taskScheduler = null;
     this.behaviorTracker = null;
     this.adaptiveEngine = null;
+    this.themeManager = null;
+    this.speedReader = null;
+    this.textToSpeech = null;
     this.isActive = false;
     this.performanceMonitor = new PerformanceMonitor();
     this.analyzer = new DOMAnalyzer();
@@ -134,7 +137,24 @@ class ReadLensOrchestrator {
         },
         dyslexia: { enabled: false },
         ruler: { enabled: false, mode: 'cursor' },
-        focus: { enabled: false, intensity: 'medium' }
+        focus: { enabled: false, intensity: 'medium' },
+        theme: { enabled: false, currentTheme: 'system', autoSwitch: false },
+        speedReader: {
+          enabled: false,
+          wpm: 300,
+          position: 'center',
+          fontSize: 48,
+          highlightFocus: true,
+          autoPlay: false
+        },
+        textToSpeech: {
+          enabled: false,
+          rate: 1.0,
+          pitch: 1.0,
+          volume: 1.0,
+          voice: null,
+          highlightCurrent: true
+        }
       },
       disabledDomains: [],
       adaptive: { enabled: true, learningRate: 0.1 }
@@ -180,6 +200,20 @@ class ReadLensOrchestrator {
   async initializeProcessors() {
     const { features } = this.config;
 
+    // Theme Manager (initialize early - affects overall page appearance)
+    if (features.theme?.enabled) {
+      this.themeManager = new ThemeManager({
+        enabled: true,
+        theme: features.theme.currentTheme || 'system'
+      });
+      this.themeManager.initialize();
+
+      // Enable auto-switch if configured
+      if (features.theme.autoSwitch) {
+        this.themeManager.enableAutoSwitch();
+      }
+    }
+
     // Bionic Reading
     if (features.bionic?.enabled) {
       this.processors.bionic = new BionicProcessor(features.bionic);
@@ -203,6 +237,22 @@ class ReadLensOrchestrator {
     // Focus Mode
     if (features.focus?.enabled) {
       this.processors.focus = new DistractionReducer();
+    }
+
+    // Speed Reader (always initialize - triggered on demand)
+    if (!this.speedReader) {
+      this.speedReader = new SpeedReader(features.speedReader || {});
+      this.speedReader.initialize();
+    } else {
+      this.speedReader.updateConfig(features.speedReader || {});
+    }
+
+    // Text-to-Speech (always initialize - triggered on demand)
+    if (!this.textToSpeech) {
+      this.textToSpeech = new TextToSpeech(features.textToSpeech || {});
+      this.textToSpeech.initialize();
+    } else {
+      this.textToSpeech.updateConfig(features.textToSpeech || {});
     }
   }
 
@@ -264,6 +314,13 @@ class ReadLensOrchestrator {
    * @param {HTMLElement} mainContent
    */
   async applyTransformations(mainContent) {
+    // 0. Theme (CSS-only, affects overall page appearance)
+    if (this.themeManager) {
+      this.performanceMonitor.start('theme');
+      this.themeManager.applyToContent(mainContent);
+      this.performanceMonitor.end('theme');
+    }
+
     // 1. Spacing (CSS-only, instant)
     if (this.processors.spacing) {
       this.performanceMonitor.start('spacing');
@@ -612,6 +669,16 @@ class ReadLensOrchestrator {
           sendResponse({ success: true });
           break;
 
+        case 'launch_speed_reader':
+          this.launchSpeedReader(message.text);
+          sendResponse({ success: true });
+          break;
+
+        case 'launch_tts':
+          this.launchTextToSpeech(message.text);
+          sendResponse({ success: true });
+          break;
+
         default:
           sendResponse({ success: false, error: 'Unknown message type' });
       }
@@ -662,6 +729,18 @@ class ReadLensOrchestrator {
 
     this.config.features[feature][setting] = value;
 
+    // Handle theme changes
+    if (feature === 'theme') {
+      if (this.themeManager) {
+        if (setting === 'currentTheme') {
+          this.themeManager.setTheme(value);
+        } else if (setting === 'autoSwitch') {
+          this.themeManager.enableAutoSwitch(value);
+        }
+      }
+      return;
+    }
+
     // Update processor
     if (this.processors[feature]) {
       if (feature === 'spacing') {
@@ -674,6 +753,86 @@ class ReadLensOrchestrator {
         }
       }
     }
+  }
+
+  /**
+   * Launch speed reader with text
+   * @param {string} text - Optional text to read (uses selected text or main content if not provided)
+   */
+  launchSpeedReader(text = null) {
+    if (!this.speedReader) {
+      console.warn('ReadLens: Speed reader not initialized');
+      return;
+    }
+
+    let textToRead = text;
+
+    // If no text provided, try to get selected text
+    if (!textToRead) {
+      const selection = window.getSelection();
+      if (selection && selection.toString().trim().length > 0) {
+        textToRead = selection.toString().trim();
+      }
+    }
+
+    // If still no text, extract from main content
+    if (!textToRead && this.mainContent) {
+      textToRead = this.mainContent.innerText || this.mainContent.textContent;
+    }
+
+    // Fallback to entire body
+    if (!textToRead) {
+      textToRead = document.body.innerText || document.body.textContent;
+    }
+
+    if (!textToRead || textToRead.trim().length === 0) {
+      console.warn('ReadLens: No text available for speed reading');
+      return;
+    }
+
+    // Launch speed reader
+    this.speedReader.show(textToRead);
+    console.log('ReadLens: Speed reader launched with', textToRead.split(/\s+/).length, 'words');
+  }
+
+  /**
+   * Launch text-to-speech with text
+   * @param {string} text - Optional text to speak (uses selected text or main content if not provided)
+   */
+  launchTextToSpeech(text = null) {
+    if (!this.textToSpeech) {
+      console.warn('ReadLens: Text-to-Speech not initialized');
+      return;
+    }
+
+    let textToSpeak = text;
+
+    // If no text provided, try to get selected text
+    if (!textToSpeak) {
+      const selection = window.getSelection();
+      if (selection && selection.toString().trim().length > 0) {
+        textToSpeak = selection.toString().trim();
+      }
+    }
+
+    // If still no text, extract from main content
+    if (!textToSpeak && this.mainContent) {
+      textToSpeak = this.mainContent.innerText || this.mainContent.textContent;
+    }
+
+    // Fallback to entire body
+    if (!textToSpeak) {
+      textToSpeak = document.body.innerText || document.body.textContent;
+    }
+
+    if (!textToSpeak || textToSpeak.trim().length === 0) {
+      console.warn('ReadLens: No text available for TTS');
+      return;
+    }
+
+    // Launch TTS
+    this.textToSpeech.show(textToSpeak);
+    console.log('ReadLens: Text-to-Speech launched with', textToSpeak.split(/\s+/).length, 'words');
   }
 
   /**

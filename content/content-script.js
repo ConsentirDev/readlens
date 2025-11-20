@@ -1,0 +1,571 @@
+/**
+ * ReadLens Main Content Script
+ * Orchestrates all transformations and manages the extension lifecycle
+ */
+
+class ReadLensOrchestrator {
+  constructor() {
+    this.processors = {
+      bionic: null,
+      spacing: null,
+      dyslexia: null,
+      ruler: null,
+      focus: null
+    };
+
+    this.config = null;
+    this.observer = null;
+    this.isActive = false;
+    this.performanceMonitor = new PerformanceMonitor();
+    this.analyzer = new DOMAnalyzer();
+    this.mainContent = null;
+
+    // Bionic reading highlights
+    this.bionicHighlight = null;
+  }
+
+  /**
+   * Initialize ReadLens
+   */
+  async initialize() {
+    try {
+      console.log('ReadLens: Initializing...');
+
+      // Load configuration
+      this.config = await this.loadConfiguration();
+
+      // Check if extension is enabled globally
+      if (!this.config.enabled) {
+        console.log('ReadLens: Extension is disabled globally');
+        return;
+      }
+
+      // Check if disabled for this domain
+      if (this.isDisabledForDomain()) {
+        console.log('ReadLens: Disabled for', window.location.hostname);
+        return;
+      }
+
+      // Initialize processors based on enabled features
+      await this.initializeProcessors();
+
+      // Wait for DOM to be ready
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => this.run());
+      } else {
+        this.run();
+      }
+
+      // Listen for configuration changes
+      this.setupMessageListener();
+
+    } catch (error) {
+      console.error('ReadLens initialization error:', error);
+      this.reportError(error);
+    }
+  }
+
+  /**
+   * Load configuration from storage
+   * @returns {Promise<Object>}
+   */
+  async loadConfiguration() {
+    const defaults = {
+      enabled: true,
+      features: {
+        bionic: { enabled: false, intensity: 0.5, method: 'bold' },
+        spacing: {
+          enabled: true,
+          letterSpacing: 0.03,
+          wordSpacing: 0.16,
+          lineHeight: 1.5,
+          paragraphSpacing: 1.2
+        },
+        dyslexia: { enabled: false },
+        ruler: { enabled: false, mode: 'cursor' },
+        focus: { enabled: false, intensity: 'medium' }
+      },
+      disabledDomains: [],
+      adaptive: { enabled: true, learningRate: 0.1 }
+    };
+
+    try {
+      const stored = await chrome.storage.sync.get(defaults);
+      return stored;
+    } catch (error) {
+      console.error('Error loading configuration:', error);
+      return defaults;
+    }
+  }
+
+  /**
+   * Check if extension is disabled for current domain
+   * @returns {boolean}
+   */
+  isDisabledForDomain() {
+    const hostname = window.location.hostname;
+    return this.config.disabledDomains?.includes(hostname) || false;
+  }
+
+  /**
+   * Initialize processors based on enabled features
+   */
+  async initializeProcessors() {
+    const { features } = this.config;
+
+    // Bionic Reading
+    if (features.bionic?.enabled) {
+      this.processors.bionic = new BionicProcessor(features.bionic);
+    }
+
+    // Spacing
+    if (features.spacing?.enabled) {
+      this.processors.spacing = new SpacingTransformer(features.spacing);
+    }
+
+    // Dyslexia Mode
+    if (features.dyslexia?.enabled) {
+      this.processors.dyslexia = new DyslexiaMode(features.dyslexia);
+    }
+
+    // Reading Ruler
+    if (features.ruler?.enabled) {
+      // Will be implemented in next phase
+      console.log('ReadLens: Reading Ruler feature pending implementation');
+    }
+
+    // Focus Mode
+    if (features.focus?.enabled) {
+      // Will be implemented in next phase
+      console.log('ReadLens: Focus Mode feature pending implementation');
+    }
+  }
+
+  /**
+   * Run the main transformation pipeline
+   */
+  async run() {
+    this.performanceMonitor.start('total_transformation');
+
+    try {
+      // Phase 1: Identify main content
+      this.performanceMonitor.start('content_identification');
+      this.mainContent = this.analyzer.identifyMainContent();
+      this.performanceMonitor.end('content_identification');
+
+      if (!this.mainContent) {
+        console.log('ReadLens: No main content identified');
+        return;
+      }
+
+      console.log('ReadLens: Main content identified:', this.mainContent.tagName);
+
+      // Phase 2: Apply transformations in priority order
+      await this.applyTransformations(this.mainContent);
+
+      // Phase 3: Set up dynamic content observer
+      this.setupMutationObserver(this.mainContent);
+
+      // Phase 4: Initialize adaptive learning (if enabled)
+      if (this.config.adaptive?.enabled) {
+        // Will be implemented in later phase
+        console.log('ReadLens: Adaptive learning pending implementation');
+      }
+
+      this.isActive = true;
+      console.log('ReadLens: Successfully initialized');
+
+    } catch (error) {
+      console.error('ReadLens run error:', error);
+      this.reportError(error);
+    } finally {
+      this.performanceMonitor.end('total_transformation');
+      this.performanceMonitor.report();
+    }
+  }
+
+  /**
+   * Apply all enabled transformations
+   * @param {HTMLElement} mainContent
+   */
+  async applyTransformations(mainContent) {
+    // 1. Spacing (CSS-only, instant)
+    if (this.processors.spacing) {
+      this.performanceMonitor.start('spacing');
+      this.processors.spacing.applyToContent(mainContent);
+      this.performanceMonitor.end('spacing');
+    }
+
+    // 2. Dyslexia mode (font loading + CSS)
+    if (this.processors.dyslexia) {
+      this.performanceMonitor.start('dyslexia');
+      await this.processors.dyslexia.enable();
+      this.performanceMonitor.end('dyslexia');
+    }
+
+    // 3. Bionic reading (DOM analysis + highlight creation)
+    if (this.processors.bionic) {
+      this.performanceMonitor.start('bionic');
+      await this.applyBionicReading(mainContent);
+      this.performanceMonitor.end('bionic');
+    }
+
+    // 4. Focus mode (if implemented)
+    if (this.processors.focus) {
+      this.performanceMonitor.start('focus');
+      // await this.processors.focus.enableFocusMode(this.config.features.focus.intensity);
+      this.performanceMonitor.end('focus');
+    }
+
+    // 5. Reading ruler (if implemented)
+    if (this.processors.ruler) {
+      this.performanceMonitor.start('ruler');
+      // this.processors.ruler.enable();
+      this.performanceMonitor.end('ruler');
+    }
+  }
+
+  /**
+   * Apply bionic reading transformation
+   * @param {HTMLElement} mainContent
+   */
+  async applyBionicReading(mainContent) {
+    // Find all text nodes
+    const textNodes = this.findTextNodes(mainContent);
+
+    if (textNodes.length === 0) {
+      console.log('ReadLens: No text nodes found for bionic reading');
+      return;
+    }
+
+    console.log(`ReadLens: Processing ${textNodes.length} text nodes`);
+
+    // Separate visible from invisible nodes for priority processing
+    const { visible, invisible } = this.categorizeByVisibility(textNodes);
+
+    // Process visible nodes immediately
+    const visibleRanges = this.processBionicBatch(visible);
+    this.applyBionicHighlights(visibleRanges);
+
+    // Process invisible nodes when idle
+    if (invisible.length > 0) {
+      requestIdleCallback(() => {
+        const invisibleRanges = this.processBionicBatch(invisible);
+        this.applyBionicHighlights(invisibleRanges);
+      }, { timeout: 2000 });
+    }
+  }
+
+  /**
+   * Find all text nodes suitable for transformation
+   * @param {HTMLElement} root
+   * @returns {Array<Text>}
+   */
+  findTextNodes(root) {
+    const textNodes = [];
+    const walker = document.createTreeWalker(
+      root,
+      NodeFilter.SHOW_TEXT,
+      {
+        acceptNode: (node) => {
+          // Skip empty nodes
+          if (!node.textContent.trim()) {
+            return NodeFilter.FILTER_REJECT;
+          }
+
+          const parent = node.parentElement;
+          if (!parent) {
+            return NodeFilter.FILTER_REJECT;
+          }
+
+          // Skip unwanted elements
+          if (this.analyzer.shouldExclude(parent)) {
+            return NodeFilter.FILTER_REJECT;
+          }
+
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      }
+    );
+
+    let node;
+    while (node = walker.nextNode()) {
+      textNodes.push(node);
+    }
+
+    return textNodes;
+  }
+
+  /**
+   * Categorize text nodes by visibility
+   * @param {Array<Text>} textNodes
+   * @returns {Object} {visible: Array, invisible: Array}
+   */
+  categorizeByVisibility(textNodes) {
+    const visible = [];
+    const invisible = [];
+
+    for (const node of textNodes) {
+      const parent = node.parentElement;
+      if (!parent) continue;
+
+      const rect = parent.getBoundingClientRect();
+      const isVisible = (
+        rect.top < window.innerHeight + 1000 && // Include content slightly below viewport
+        rect.bottom > -1000 // Include content slightly above viewport
+      );
+
+      if (isVisible) {
+        visible.push(node);
+      } else {
+        invisible.push(node);
+      }
+    }
+
+    return { visible, invisible };
+  }
+
+  /**
+   * Process a batch of text nodes for bionic reading
+   * @param {Array<Text>} textNodes
+   * @returns {Array<StaticRange>}
+   */
+  processBionicBatch(textNodes) {
+    const allRanges = [];
+
+    for (const node of textNodes) {
+      try {
+        const ranges = this.processors.bionic.processTextNode(node);
+        allRanges.push(...ranges);
+      } catch (error) {
+        console.warn('Error processing text node:', error);
+      }
+    }
+
+    return allRanges;
+  }
+
+  /**
+   * Apply bionic highlights using Custom Highlight API
+   * @param {Array<StaticRange>} ranges
+   */
+  applyBionicHighlights(ranges) {
+    if (ranges.length === 0) return;
+
+    try {
+      // Check if Custom Highlight API is supported
+      if (typeof CSS === 'undefined' || !CSS.highlights) {
+        console.warn('Custom Highlight API not supported, using fallback');
+        this.applyBionicFallback();
+        return;
+      }
+
+      // Create or update highlight
+      if (!this.bionicHighlight) {
+        this.bionicHighlight = new Highlight();
+        CSS.highlights.set('bionic-emphasis', this.bionicHighlight);
+      }
+
+      // Add ranges to highlight
+      for (const range of ranges) {
+        this.bionicHighlight.add(range);
+      }
+
+      console.log(`ReadLens: Applied ${ranges.length} bionic highlights`);
+
+    } catch (error) {
+      console.error('Error applying bionic highlights:', error);
+      this.applyBionicFallback();
+    }
+  }
+
+  /**
+   * Fallback bionic reading using DOM manipulation
+   */
+  applyBionicFallback() {
+    if (this.mainContent && this.processors.bionic) {
+      this.processors.bionic.applyBionicDOM(this.mainContent);
+    }
+  }
+
+  /**
+   * Set up MutationObserver for dynamic content
+   * @param {HTMLElement} mainContent
+   */
+  setupMutationObserver(mainContent) {
+    this.observer = new ObserverManager((mutations) => {
+      this.handleDynamicContent(mutations);
+    });
+
+    this.observer.observe(mainContent);
+  }
+
+  /**
+   * Handle dynamically added content
+   * @param {Array<MutationRecord>} mutations
+   */
+  handleDynamicContent(mutations) {
+    console.log('ReadLens: Detected content changes, re-applying transformations');
+
+    const addedElements = this.observer.getAddedElements(mutations);
+
+    for (const element of addedElements) {
+      // Re-apply transformations to new content
+      if (this.processors.spacing) {
+        // Spacing is already applied via class, just ensure class exists
+        if (element.classList) {
+          element.classList.add('readlens-enhanced');
+        }
+      }
+
+      if (this.processors.bionic) {
+        // Re-apply bionic reading to new nodes
+        const textNodes = this.findTextNodes(element);
+        const ranges = this.processBionicBatch(textNodes);
+        this.applyBionicHighlights(ranges);
+      }
+    }
+  }
+
+  /**
+   * Set up message listener for popup/background communication
+   */
+  setupMessageListener() {
+    chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+      this.handleMessage(message, sender, sendResponse);
+      return true; // Keep channel open
+    });
+  }
+
+  /**
+   * Handle messages from popup or background
+   * @param {Object} message
+   * @param {Object} sender
+   * @param {Function} sendResponse
+   */
+  async handleMessage(message, sender, sendResponse) {
+    try {
+      switch (message.type) {
+        case 'feature_toggle':
+          await this.handleFeatureToggle(message.feature, message.enabled);
+          sendResponse({ success: true });
+          break;
+
+        case 'setting_change':
+          await this.handleSettingChange(message.feature, message.setting, message.value);
+          sendResponse({ success: true });
+          break;
+
+        case 'reload_config':
+          await this.reloadConfiguration();
+          sendResponse({ success: true });
+          break;
+
+        default:
+          sendResponse({ success: false, error: 'Unknown message type' });
+      }
+    } catch (error) {
+      console.error('Error handling message:', error);
+      sendResponse({ success: false, error: error.message });
+    }
+  }
+
+  /**
+   * Handle feature toggle from popup
+   * @param {string} feature
+   * @param {boolean} enabled
+   */
+  async handleFeatureToggle(feature, enabled) {
+    console.log(`ReadLens: Toggling ${feature} to ${enabled}`);
+
+    this.config.features[feature].enabled = enabled;
+
+    // Re-initialize and re-apply
+    await this.initializeProcessors();
+
+    if (this.mainContent) {
+      await this.applyTransformations(this.mainContent);
+    }
+  }
+
+  /**
+   * Handle setting change from popup
+   * @param {string} feature
+   * @param {string} setting
+   * @param {*} value
+   */
+  async handleSettingChange(feature, setting, value) {
+    console.log(`ReadLens: Changing ${feature}.${setting} to ${value}`);
+
+    this.config.features[feature][setting] = value;
+
+    // Update processor
+    if (this.processors[feature]) {
+      if (feature === 'spacing') {
+        this.processors[feature].updateSettings({ [setting]: value });
+      } else if (feature === 'bionic' && setting === 'intensity') {
+        this.processors[feature].setIntensity(value);
+        // Re-apply bionic reading
+        if (this.mainContent) {
+          await this.applyBionicReading(this.mainContent);
+        }
+      }
+    }
+  }
+
+  /**
+   * Reload configuration and re-apply transformations
+   */
+  async reloadConfiguration() {
+    this.config = await this.loadConfiguration();
+    await this.initializeProcessors();
+
+    if (this.mainContent) {
+      await this.applyTransformations(this.mainContent);
+    }
+  }
+
+  /**
+   * Report error to background service
+   * @param {Error} error
+   */
+  reportError(error) {
+    try {
+      chrome.runtime.sendMessage({
+        type: 'error_report',
+        error: {
+          message: error.message,
+          stack: error.stack,
+          url: window.location.href,
+          timestamp: Date.now()
+        }
+      });
+    } catch (e) {
+      console.error('Failed to report error:', e);
+    }
+  }
+
+  /**
+   * Clean up resources
+   */
+  destroy() {
+    if (this.observer) {
+      this.observer.disconnect();
+    }
+
+    if (this.bionicHighlight && CSS.highlights) {
+      CSS.highlights.delete('bionic-emphasis');
+    }
+
+    this.isActive = false;
+  }
+}
+
+// Initialize ReadLens when script loads
+(function() {
+  const readLens = new ReadLensOrchestrator();
+  readLens.initialize();
+
+  // Make available globally for debugging
+  window.readLens = readLens;
+})();

@@ -1,0 +1,48 @@
+/**
+ * ReadLens Content Styles
+ * Base CSS for highlighting and visual enhancements
+ */
+
+/* Bionic Reading Highlight using CSS Custom Highlights API */
+::highlight(bionic-emphasis) {
+  font-weight: 700;
+  color: inherit;
+  background-color: transparent;
+}
+
+/* Bionic Reading - DOM-based fallback */
+.readlens-bionic-emphasis {
+  font-weight: 700;
+}
+
+/* Color variant for bionic reading */
+.readlens-bionic-color .readlens-bionic-emphasis {
+  color: #4F46E5;
+  font-weight: 600;
+}
+
+/* Ensure transformations don't affect performance */
+.readlens-enhanced,
+.readlens-dyslexia-enhanced {
+  will-change: auto;
+}
+
+/* Smooth transitions when toggling features */
+.readlens-transition {
+  transition: letter-spacing 0.2s ease,
+              word-spacing 0.2s ease,
+              line-height 0.2s ease;
+}
+
+/* Prevent layout shift */
+.readlens-enhanced *,
+.readlens-dyslexia-enhanced * {
+  box-sizing: border-box;
+}
+
+/* Accessibility: respect user motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  .readlens-transition {
+    transition: none;
+  }
+}

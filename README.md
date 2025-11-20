@@ -60,12 +60,45 @@ Contributions welcome! This is an open-source project built for accessibility an
 
 ## Roadmap
 
-- [x] Phase 1: MVP Core (Spacing + Basic Bionic Reading)
-- [ ] Phase 2: Advanced Features (Dyslexia, Ruler, Focus)
+- [x] Phase 1: MVP Core (Spacing + Basic Bionic Reading) ✅
+- [x] Phase 2: Advanced Features (Dyslexia, Ruler, Focus) ✅
 - [ ] Phase 3: Performance Optimization
 - [ ] Phase 4: Adaptive Learning
 - [ ] Phase 5: Testing & Polish
 - [ ] Phase 6: Chrome Web Store Launch
+
+## Current Status
+
+**Version:** 1.0.0-alpha
+**Status:** Core features implemented, ready for testing
+
+### Completed Features ✅
+
+- ✅ Enhanced Spacing (letter-spacing, word-spacing, line-height)
+- ✅ Bionic Reading (word emphasis with Custom Highlight API)
+- ✅ Dyslexia Mode (OpenDyslexic font, high contrast, line markers)
+- ✅ Reading Ruler (cursor-follow, auto-advance, manual modes)
+- ✅ Focus Mode (distraction reduction with 3 intensity levels)
+- ✅ Main content identification (smart algorithm)
+- ✅ Dynamic content support (MutationObserver)
+- ✅ Performance monitoring
+- ✅ Extension popup UI
+- ✅ Options/settings page
+- ✅ Storage and sync
+- ✅ Keyboard shortcuts
+
+### In Progress 🚧
+
+- Performance optimization
+- Adaptive learning engine
+- Comprehensive testing
+
+### Pending 📋
+
+- Custom icons (optional - requires ImageMagick)
+- Chrome Web Store assets
+- Privacy policy
+- User analytics (opt-in)
 
 ---
 

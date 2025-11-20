@@ -17,6 +17,7 @@ class ReadLensOrchestrator {
     this.observer = null;
     this.lazyLoader = null;
     this.cacheManager = null;
+    this.taskScheduler = null;
     this.isActive = false;
     this.performanceMonitor = new PerformanceMonitor();
     this.analyzer = new DOMAnalyzer();
@@ -57,6 +58,12 @@ class ReadLensOrchestrator {
       this.cacheManager = new CacheManager({
         maxCacheSize: 1000,
         ttl: 300000 // 5 minutes
+      });
+
+      // Initialize TaskScheduler for priority-based task execution
+      this.taskScheduler = new TaskScheduler({
+        maxIdleDeadline: 50,
+        idleTimeout: 2000
       });
 
       // Initialize LazyLoader for progressive content loading
@@ -193,12 +200,15 @@ class ReadLensOrchestrator {
       this.isActive = true;
       console.log('ReadLens: Successfully initialized');
 
-      // Log cache stats after a delay (once lazy loading has had time to work)
-      if (this.cacheManager) {
-        setTimeout(() => {
+      // Log stats after a delay (once lazy loading and task processing have had time to work)
+      setTimeout(() => {
+        if (this.cacheManager) {
           this.cacheManager.logStats();
-        }, 5000);
-      }
+        }
+        if (this.taskScheduler) {
+          this.taskScheduler.logStats();
+        }
+      }, 5000);
 
     } catch (error) {
       console.error('ReadLens run error:', error);
@@ -273,21 +283,34 @@ class ReadLensOrchestrator {
     const { visible: visibleParents, invisible: invisibleParents } =
       this.lazyLoader.categorizeElements(Array.from(nodesByParent.keys()));
 
-    // Process visible content immediately
+    // Process visible content with CRITICAL priority (immediate)
     const visibleNodes = visibleParents.flatMap(parent => nodesByParent.get(parent));
     if (visibleNodes.length > 0) {
-      const visibleRanges = await this.processBionicBatchAsync(visibleNodes);
-      this.applyBionicHighlights(visibleRanges);
+      this.taskScheduler.addTask(
+        async () => {
+          const visibleRanges = await this.processBionicBatchAsync(visibleNodes);
+          this.applyBionicHighlights(visibleRanges);
+        },
+        this.taskScheduler.PRIORITY.CRITICAL,
+        { type: 'bionic', location: 'visible', nodes: visibleNodes.length }
+      );
     }
 
-    // Queue invisible content for lazy loading
+    // Queue invisible content for lazy loading with NORMAL/LOW priority
     for (const parent of invisibleParents) {
       const nodes = nodesByParent.get(parent);
 
-      // Use LazyLoader to process when parent becomes visible
+      // Use LazyLoader to detect when parent becomes visible
       this.lazyLoader.observe(parent, async () => {
-        const ranges = await this.processBionicBatchAsync(nodes);
-        this.applyBionicHighlights(ranges);
+        // When it becomes visible, add as HIGH priority task
+        this.taskScheduler.addTask(
+          async () => {
+            const ranges = await this.processBionicBatchAsync(nodes);
+            this.applyBionicHighlights(ranges);
+          },
+          this.taskScheduler.PRIORITY.HIGH,
+          { type: 'bionic', location: 'lazy-loaded', nodes: nodes.length }
+        );
       });
     }
   }
@@ -648,11 +671,17 @@ class ReadLensOrchestrator {
       this.lazyLoader = null;
     }
 
-    // Log cache stats and destroy
+    // Log stats and destroy managers
     if (this.cacheManager) {
       this.cacheManager.logStats();
       this.cacheManager.destroy();
       this.cacheManager = null;
+    }
+
+    if (this.taskScheduler) {
+      this.taskScheduler.logStats();
+      this.taskScheduler.destroy();
+      this.taskScheduler = null;
     }
 
     // Clear bionic highlights

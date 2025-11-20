@@ -15,6 +15,7 @@ class ReadLensOrchestrator {
 
     this.config = null;
     this.observer = null;
+    this.lazyLoader = null;
     this.isActive = false;
     this.performanceMonitor = new PerformanceMonitor();
     this.analyzer = new DOMAnalyzer();
@@ -50,6 +51,13 @@ class ReadLensOrchestrator {
       // Initialize StyleManager first (provides CSS variable infrastructure)
       this.styleManager = new StyleManager();
       this.styleManager.initialize();
+
+      // Initialize LazyLoader for progressive content loading
+      this.lazyLoader = new LazyLoader({
+        rootMargin: '500px', // Load content 500px before viewport
+        threshold: 0.01
+      });
+      this.lazyLoader.initialize();
 
       // Initialize processors based on enabled features
       await this.initializeProcessors();
@@ -243,22 +251,30 @@ class ReadLensOrchestrator {
 
     console.log(`ReadLens: Processing ${textNodes.length} text nodes`);
 
-    // Separate visible from invisible nodes for priority processing
-    const { visible, invisible } = this.categorizeByVisibility(textNodes);
-
     // Initialize worker
     this.processors.bionic.initializeWorker();
 
-    // Process visible nodes immediately (async with worker)
-    const visibleRanges = await this.processBionicBatchAsync(visible);
-    this.applyBionicHighlights(visibleRanges);
+    // Separate nodes by visibility using LazyLoader
+    const nodesByParent = this.groupTextNodesByParent(textNodes);
+    const { visible: visibleParents, invisible: invisibleParents } =
+      this.lazyLoader.categorizeElements(Array.from(nodesByParent.keys()));
 
-    // Process invisible nodes when idle
-    if (invisible.length > 0) {
-      requestIdleCallback(async () => {
-        const invisibleRanges = await this.processBionicBatchAsync(invisible);
-        this.applyBionicHighlights(invisibleRanges);
-      }, { timeout: 2000 });
+    // Process visible content immediately
+    const visibleNodes = visibleParents.flatMap(parent => nodesByParent.get(parent));
+    if (visibleNodes.length > 0) {
+      const visibleRanges = await this.processBionicBatchAsync(visibleNodes);
+      this.applyBionicHighlights(visibleRanges);
+    }
+
+    // Queue invisible content for lazy loading
+    for (const parent of invisibleParents) {
+      const nodes = nodesByParent.get(parent);
+
+      // Use LazyLoader to process when parent becomes visible
+      this.lazyLoader.observe(parent, async () => {
+        const ranges = await this.processBionicBatchAsync(nodes);
+        this.applyBionicHighlights(ranges);
+      });
     }
   }
 
@@ -303,32 +319,25 @@ class ReadLensOrchestrator {
   }
 
   /**
-   * Categorize text nodes by visibility
+   * Group text nodes by their parent elements for efficient lazy loading
    * @param {Array<Text>} textNodes
-   * @returns {Object} {visible: Array, invisible: Array}
+   * @returns {Map<HTMLElement, Array<Text>>}
    */
-  categorizeByVisibility(textNodes) {
-    const visible = [];
-    const invisible = [];
+  groupTextNodesByParent(textNodes) {
+    const nodesByParent = new Map();
 
     for (const node of textNodes) {
       const parent = node.parentElement;
       if (!parent) continue;
 
-      const rect = parent.getBoundingClientRect();
-      const isVisible = (
-        rect.top < window.innerHeight + 1000 && // Include content slightly below viewport
-        rect.bottom > -1000 // Include content slightly above viewport
-      );
-
-      if (isVisible) {
-        visible.push(node);
-      } else {
-        invisible.push(node);
+      if (!nodesByParent.has(parent)) {
+        nodesByParent.set(parent, []);
       }
+
+      nodesByParent.get(parent).push(node);
     }
 
-    return { visible, invisible };
+    return nodesByParent;
   }
 
   /**
@@ -580,6 +589,12 @@ class ReadLensOrchestrator {
     // Disconnect observers
     if (this.observer) {
       this.observer.disconnect();
+    }
+
+    // Destroy LazyLoader (disconnect IntersectionObserver)
+    if (this.lazyLoader) {
+      this.lazyLoader.destroy();
+      this.lazyLoader = null;
     }
 
     // Clear bionic highlights

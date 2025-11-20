@@ -28,6 +28,8 @@
         "lib/bionic-processor.js",
         "content/dom-analyzer.js",
         "content/text-transformer.js",
+        "content/reading-ruler.js",
+        "content/focus-mode.js",
         "content/observer-manager.js",
         "content/performance-monitor.js",
         "content/content-script.js"

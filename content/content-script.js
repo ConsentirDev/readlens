@@ -130,14 +130,12 @@ class ReadLensOrchestrator {
 
     // Reading Ruler
     if (features.ruler?.enabled) {
-      // Will be implemented in next phase
-      console.log('ReadLens: Reading Ruler feature pending implementation');
+      this.processors.ruler = new ReadingRuler(features.ruler);
     }
 
     // Focus Mode
     if (features.focus?.enabled) {
-      // Will be implemented in next phase
-      console.log('ReadLens: Focus Mode feature pending implementation');
+      this.processors.focus = new DistractionReducer();
     }
   }
 
@@ -210,17 +208,17 @@ class ReadLensOrchestrator {
       this.performanceMonitor.end('bionic');
     }
 
-    // 4. Focus mode (if implemented)
+    // 4. Focus mode
     if (this.processors.focus) {
       this.performanceMonitor.start('focus');
-      // await this.processors.focus.enableFocusMode(this.config.features.focus.intensity);
+      await this.processors.focus.enableFocusMode(this.config.features.focus.intensity);
       this.performanceMonitor.end('focus');
     }
 
-    // 5. Reading ruler (if implemented)
+    // 5. Reading ruler
     if (this.processors.ruler) {
       this.performanceMonitor.start('ruler');
-      // this.processors.ruler.enable();
+      this.processors.ruler.enable();
       this.performanceMonitor.end('ruler');
     }
   }

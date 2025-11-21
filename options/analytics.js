@@ -30,11 +30,12 @@ class AnalyticsDashboard {
         'readlens_session'
       ]);
 
+      // Validate and sanitize stored data
       this.data = {
-        events: stored.readlens_events || [],
-        featureUsage: stored.readlens_feature_usage || {},
-        settingAdjustments: stored.readlens_setting_adjustments || {},
-        session: stored.readlens_session || {}
+        events: Array.isArray(stored.readlens_events) ? stored.readlens_events : [],
+        featureUsage: this.isPlainObject(stored.readlens_feature_usage) ? stored.readlens_feature_usage : {},
+        settingAdjustments: this.isPlainObject(stored.readlens_setting_adjustments) ? stored.readlens_setting_adjustments : {},
+        session: this.isPlainObject(stored.readlens_session) ? stored.readlens_session : {}
       };
 
     } catch (error) {
@@ -46,6 +47,18 @@ class AnalyticsDashboard {
         session: {}
       };
     }
+  }
+
+  /**
+   * Check if value is a plain object (not null, array, or other type)
+   * @param {*} value
+   * @returns {boolean}
+   */
+  isPlainObject(value) {
+    return value !== null &&
+           typeof value === 'object' &&
+           !Array.isArray(value) &&
+           Object.prototype.toString.call(value) === '[object Object]';
   }
 
   render() {

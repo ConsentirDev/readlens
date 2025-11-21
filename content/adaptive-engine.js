@@ -182,7 +182,13 @@ class AdaptiveEngine {
         const stdDev = Math.sqrt(variance);
 
         // Lower standard deviation = higher consistency
-        consistencyFactor = Math.max(0, 1 - (stdDev / mean));
+        // Protect against division by zero
+        if (mean !== 0) {
+          consistencyFactor = Math.max(0, 1 - (stdDev / Math.abs(mean)));
+        } else {
+          // If mean is 0, base consistency only on variance
+          consistencyFactor = Math.max(0, 1 - stdDev);
+        }
       }
     }
 

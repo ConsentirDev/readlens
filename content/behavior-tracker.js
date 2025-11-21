@@ -30,6 +30,11 @@ class BehaviorTracker {
     this.activeFeatures = new Set();
     this.featureStartTimes = new Map();
 
+    // Debouncing for storage persistence
+    this.persistTimer = null;
+    this.persistDelay = 2000; // Wait 2 seconds before persisting
+    this.isDirty = false; // Track if data needs persisting
+
     console.log('ReadLens: BehaviorTracker initialized');
   }
 
@@ -66,8 +71,8 @@ class BehaviorTracker {
       this.events = this.events.slice(-this.maxEvents);
     }
 
-    // Persist to storage
-    this.persistEvents();
+    // Schedule debounced persist
+    this.schedulePersist();
   }
 
   /**
@@ -355,9 +360,28 @@ class BehaviorTracker {
   }
 
   /**
+   * Schedule a debounced persist operation
+   */
+  schedulePersist() {
+    this.isDirty = true;
+
+    // Clear existing timer
+    if (this.persistTimer) {
+      clearTimeout(this.persistTimer);
+    }
+
+    // Schedule new persist
+    this.persistTimer = setTimeout(() => {
+      this.persistEvents();
+    }, this.persistDelay);
+  }
+
+  /**
    * Persist events to Chrome storage
    */
   async persistEvents() {
+    if (!this.isDirty) return;
+
     try {
       // Store recent events only (last 100)
       const recentEvents = this.events.slice(-100);
@@ -379,6 +403,8 @@ class BehaviorTracker {
         'readlens_setting_adjustments': settingAdjustmentsObj,
         'readlens_session': this.getSessionSummary()
       });
+
+      this.isDirty = false;
 
     } catch (error) {
       console.warn('ReadLens: Failed to persist tracking data:', error);
@@ -476,7 +502,14 @@ class BehaviorTracker {
       this.trackFeatureToggle(feature, false);
     });
 
-    // Persist final state
+    // Clear any pending persist timer
+    if (this.persistTimer) {
+      clearTimeout(this.persistTimer);
+      this.persistTimer = null;
+    }
+
+    // Persist final state immediately
+    this.isDirty = true;
     this.persistEvents();
 
     this.enabled = false;

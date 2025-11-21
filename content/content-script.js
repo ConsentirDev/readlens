@@ -572,9 +572,12 @@ class ReadLensOrchestrator {
       if (!this.bionicHighlight) {
         this.bionicHighlight = new Highlight();
         CSS.highlights.set('bionic-emphasis', this.bionicHighlight);
+      } else {
+        // Clear old ranges to prevent memory leak
+        this.bionicHighlight.clear();
       }
 
-      // Add ranges to highlight
+      // Add new ranges to highlight
       for (const range of ranges) {
         this.bionicHighlight.add(range);
       }

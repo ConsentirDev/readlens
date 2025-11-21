@@ -360,9 +360,9 @@ class SpeedReader {
       const focusIndex = this.calculateFocusPoint(word);
 
       // Split word at focus point and highlight
-      const before = word.substring(0, focusIndex);
-      const focus = word.charAt(focusIndex);
-      const after = word.substring(focusIndex + 1);
+      const before = this.escapeHtml(word.substring(0, focusIndex));
+      const focus = this.escapeHtml(word.charAt(focusIndex));
+      const after = this.escapeHtml(word.substring(focusIndex + 1));
 
       this.wordDisplay.innerHTML = `${before}<span class="focus-char">${focus}</span>${after}`;
     } else {
@@ -371,6 +371,17 @@ class SpeedReader {
 
     this.currentWordIndex = index;
     this.updateProgress();
+  }
+
+  /**
+   * Escape HTML entities to prevent XSS
+   * @param {string} text - Text to escape
+   * @returns {string} Escaped text
+   */
+  escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
   }
 
   /**

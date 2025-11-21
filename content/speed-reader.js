@@ -39,6 +39,16 @@ class SpeedReader {
   }
 
   /**
+   * Ensure UI is created (even if disabled in config)
+   * This allows explicit launching via popup button
+   */
+  ensureUI() {
+    if (!this.container) {
+      this.createUI();
+    }
+  }
+
+  /**
    * Create speed reader UI
    */
   createUI() {
@@ -575,12 +585,11 @@ class SpeedReader {
    * @param {string} text - Text to read
    */
   show(text = null) {
-    if (!this.container) {
-      this.initialize();
-    }
+    // Ensure UI exists (even if speed reader was disabled in config)
+    this.ensureUI();
 
     if (!this.container) {
-      console.error('ReadLens: Failed to initialize speed reader container');
+      console.error('ReadLens: Failed to create speed reader container');
       return;
     }
 

@@ -60,6 +60,16 @@ class TextToSpeech {
   }
 
   /**
+   * Ensure UI is created (even if disabled in config)
+   * This allows explicit launching via popup button
+   */
+  ensureUI() {
+    if (!this.container) {
+      this.createUI();
+    }
+  }
+
+  /**
    * Create TTS UI controls
    */
   createUI() {
@@ -572,12 +582,11 @@ class TextToSpeech {
    * @param {string} text - Text to speak
    */
   show(text = null) {
-    if (!this.container) {
-      this.initialize();
-    }
+    // Ensure UI exists (even if TTS was disabled in config)
+    this.ensureUI();
 
     if (!this.container) {
-      console.error('ReadLens: Failed to initialize TTS container');
+      console.error('ReadLens: Failed to create TTS container');
       return;
     }
 

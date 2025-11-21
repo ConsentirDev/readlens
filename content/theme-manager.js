@@ -75,6 +75,7 @@ class ThemeManager {
 
     this.themeStylesheet = null;
     this.systemDarkModeQuery = null;
+    this.systemThemeHandler = null;
 
     console.log('ReadLens: ThemeManager initialized');
   }
@@ -114,12 +115,15 @@ class ThemeManager {
 
     this.systemDarkModeQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
-    // Listen for system theme changes
-    this.systemDarkModeQuery.addEventListener('change', (e) => {
+    // Store event handler for proper cleanup
+    this.systemThemeHandler = (e) => {
       if (this.currentTheme === 'system') {
         this.applySystemTheme();
       }
-    });
+    };
+
+    // Listen for system theme changes
+    this.systemDarkModeQuery.addEventListener('change', this.systemThemeHandler);
   }
 
   /**
@@ -422,10 +426,12 @@ class ThemeManager {
       this.themeStylesheet.remove();
     }
 
-    if (this.systemDarkModeQuery) {
-      this.systemDarkModeQuery.removeEventListener('change', this.applySystemTheme);
+    if (this.systemDarkModeQuery && this.systemThemeHandler) {
+      this.systemDarkModeQuery.removeEventListener('change', this.systemThemeHandler);
     }
 
+    this.systemThemeHandler = null;
+    this.systemDarkModeQuery = null;
     this.enabled = false;
   }
 }

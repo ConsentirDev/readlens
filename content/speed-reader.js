@@ -482,6 +482,8 @@ class SpeedReader {
    * Update play button icon
    */
   updatePlayButton() {
+    if (!this.controls) return;
+
     const playBtn = this.controls.querySelector('.readlens-speed-reader-play');
     if (playBtn) {
       playBtn.textContent = this.isPlaying ? '⏸' : '▶';
@@ -493,6 +495,8 @@ class SpeedReader {
    * Update progress bar
    */
   updateProgress() {
+    if (!this.container) return;
+
     const progressFill = this.container.querySelector('.readlens-speed-reader-progress-fill');
     if (progressFill && this.words.length > 0) {
       const progress = (this.currentWordIndex / this.words.length) * 100;
@@ -507,9 +511,11 @@ class SpeedReader {
   adjustSpeed(delta) {
     this.wpm = Math.max(100, Math.min(1000, this.wpm + delta));
 
-    const speedDisplay = this.controls.querySelector('.readlens-speed-reader-speed');
-    if (speedDisplay) {
-      speedDisplay.textContent = `${this.wpm} WPM`;
+    if (this.controls) {
+      const speedDisplay = this.controls.querySelector('.readlens-speed-reader-speed');
+      if (speedDisplay) {
+        speedDisplay.textContent = `${this.wpm} WPM`;
+      }
     }
 
     console.log(`ReadLens: Speed adjusted to ${this.wpm} WPM`);
@@ -522,9 +528,11 @@ class SpeedReader {
   setSpeed(wpm) {
     this.wpm = Math.max(100, Math.min(1000, wpm));
 
-    const speedDisplay = this.controls.querySelector('.readlens-speed-reader-speed');
-    if (speedDisplay) {
-      speedDisplay.textContent = `${this.wpm} WPM`;
+    if (this.controls) {
+      const speedDisplay = this.controls.querySelector('.readlens-speed-reader-speed');
+      if (speedDisplay) {
+        speedDisplay.textContent = `${this.wpm} WPM`;
+      }
     }
   }
 
@@ -533,6 +541,8 @@ class SpeedReader {
    * @param {string} position - 'top', 'center', or 'bottom'
    */
   setPosition(position) {
+    if (!this.container) return;
+
     this.container.className = `readlens-speed-reader readlens-speed-reader-${position}`;
     this.position = position;
   }
@@ -543,7 +553,10 @@ class SpeedReader {
    */
   setFontSize(size) {
     this.fontSize = Math.max(24, Math.min(96, size));
-    this.wordDisplay.style.fontSize = `${this.fontSize}px`;
+
+    if (this.wordDisplay) {
+      this.wordDisplay.style.fontSize = `${this.fontSize}px`;
+    }
   }
 
   /**
@@ -553,6 +566,11 @@ class SpeedReader {
   show(text = null) {
     if (!this.container) {
       this.initialize();
+    }
+
+    if (!this.container) {
+      console.error('ReadLens: Failed to initialize speed reader container');
+      return;
     }
 
     if (text) {
@@ -572,7 +590,11 @@ class SpeedReader {
    */
   hide() {
     this.pause();
-    this.container.style.display = 'none';
+
+    if (this.container) {
+      this.container.style.display = 'none';
+    }
+
     this.removeKeyboardControls();
   }
 
@@ -662,7 +684,10 @@ class SpeedReader {
    */
   disable() {
     this.enabled = false;
-    this.hide();
+
+    if (this.container) {
+      this.hide();
+    }
   }
 
   /**

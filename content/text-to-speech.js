@@ -576,6 +576,11 @@ class TextToSpeech {
       this.initialize();
     }
 
+    if (!this.container) {
+      console.error('ReadLens: Failed to initialize TTS container');
+      return;
+    }
+
     if (text) {
       this.currentText = text;
     }
@@ -588,7 +593,10 @@ class TextToSpeech {
    */
   hide() {
     this.stop();
-    this.container.style.display = 'none';
+
+    if (this.container) {
+      this.container.style.display = 'none';
+    }
   }
 
   /**
@@ -637,7 +645,10 @@ class TextToSpeech {
   disable() {
     this.enabled = false;
     this.stop();
-    this.hide();
+
+    if (this.container) {
+      this.hide();
+    }
   }
 
   /**

@@ -640,8 +640,12 @@ class ReadLensOrchestrator {
    */
   setupMessageListener() {
     chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-      this.handleMessage(message, sender, sendResponse);
-      return true; // Keep channel open
+      // Handle async operations and ensure response is sent
+      this.handleMessage(message, sender, sendResponse).catch(error => {
+        console.error('Error in message handler:', error);
+        sendResponse({ success: false, error: error.message });
+      });
+      return true; // Keep channel open for async response
     });
   }
 
@@ -650,9 +654,16 @@ class ReadLensOrchestrator {
    * @param {Object} message
    * @param {Object} sender
    * @param {Function} sendResponse
+   * @returns {Promise<void>}
    */
   async handleMessage(message, sender, sendResponse) {
     try {
+      // Validate message
+      if (!message || !message.type) {
+        sendResponse({ success: false, error: 'Invalid message format' });
+        return;
+      }
+
       switch (message.type) {
         case 'feature_toggle':
           await this.handleFeatureToggle(message.feature, message.enabled);
@@ -681,6 +692,7 @@ class ReadLensOrchestrator {
 
         default:
           sendResponse({ success: false, error: 'Unknown message type' });
+          break;
       }
     } catch (error) {
       console.error('Error handling message:', error);
